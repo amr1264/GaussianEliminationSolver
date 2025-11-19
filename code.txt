@@ -1,0 +1,107 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+def gaussian_elimination(matrix):
+    rows = len(matrix)
+    cols = len(matrix[0])
+
+    output = ""
+
+    for i in range(rows):
+        output += f"\npivot at row {i+1}, column {i+1}\n"
+
+        if matrix[i][i] == 0:
+            for j in range(i+1, rows):
+                if matrix[j][i] != 0:
+                    output += f"swap row {i+1} with row {j+1}\n"
+                    matrix[i], matrix[j] = matrix[j], matrix[i]
+                    break
+
+        pivot = matrix[i][i]
+
+        if pivot != 1:
+            output += f"divide row {i+1} by {pivot}\n"
+            for k in range(i, cols):
+                matrix[i][k] /= pivot
+            output += f"row {i+1} after division: {matrix[i]}\n"
+        else:
+            output += f"row {i+1} pivot is already 1\n"
+
+        for j in range(i+1, rows):
+            val = matrix[j][i]
+            if val != 0:
+                output += f"row {j+1} = row {j+1} - ({val}) * row {i+1}\n"
+                for k in range(i, cols):
+                    matrix[j][k] -= val * matrix[i][k]
+                output += f"row {j+1} after update: {matrix[j]}\n"
+
+    output += "\nrow echelon form matrix:\n"
+    for row in matrix:
+        output += f"{row}\n"
+
+    return output
+
+
+# ---------------- GUI -------------------
+
+def solve():
+    try:
+        text = input_box.get("1.0", tk.END).strip()
+        lines = text.split("\n")
+
+        matrix = []
+        for line in lines:
+            row = list(map(float, line.split()))
+            matrix.append(row)
+
+        result = gaussian_elimination(matrix)
+
+        output_box.config(state="normal")
+        output_box.delete("1.0", tk.END)
+        output_box.insert(tk.END, result)
+        output_box.config(state="disabled")
+
+    except:
+        messagebox.showerror("Error", "Invalid input format!")
+
+
+root = tk.Tk()
+root.title("Gaussian Elimination Solver")
+root.geometry("700x600")
+root.configure(bg="#1c1c1c")  # خلفية سوداء
+
+# ttk Dark Theme
+style = ttk.Style()
+style.theme_use("clam")
+
+style.configure("TLabelFrame", background="#1c1c1c", foreground="white")
+style.configure("TButton", background="#333333", foreground="white")
+style.map("TButton",
+          background=[("active", "#555555")])
+
+# Custom text widget colors
+text_bg = "#2b2b2b"
+text_fg = "white"
+
+# Input frame
+input_frame = ttk.LabelFrame(root, text="Input Matrix")
+input_frame.pack(padx=15, pady=10, fill="both")
+
+input_box = tk.Text(input_frame, width=70, height=8, font=("Consolas", 12),
+                    bg=text_bg, fg=text_fg, insertbackground="white", borderwidth=1)
+input_box.pack(padx=10, pady=10)
+
+# Solve button
+solve_btn = ttk.Button(root, text="Solve", command=solve)
+solve_btn.pack(pady=10)
+
+# Output frame
+output_frame = ttk.LabelFrame(root, text="Steps")
+output_frame.pack(padx=15, pady=10, fill="both", expand=True)
+
+output_box = tk.Text(output_frame, width=80, height=18, font=("Consolas", 12),
+                     bg=text_bg, fg=text_fg, insertbackground="white", borderwidth=1)
+output_box.pack(padx=10, pady=10)
+output_box.config(state="disabled")
+
+root.mainloop() 
