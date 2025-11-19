@@ -42,7 +42,6 @@ def gaussian_elimination(matrix):
     return output
 
 
-# ---------------- GUI -------------------
 
 def solve():
     try:
@@ -68,9 +67,8 @@ def solve():
 root = tk.Tk()
 root.title("Gaussian Elimination Solver")
 root.geometry("700x600")
-root.configure(bg="#1c1c1c")  # خلفية سوداء
+root.configure(bg="#1c1c1c")
 
-# ttk Dark Theme
 style = ttk.Style()
 style.theme_use("clam")
 
@@ -79,29 +77,26 @@ style.configure("TButton", background="#333333", foreground="white")
 style.map("TButton",
           background=[("active", "#555555")])
 
-# Custom text widget colors
+
 text_bg = "#2b2b2b"
 text_fg = "white"
 
-# Input frame
 input_frame = ttk.LabelFrame(root, text="Input Matrix")
 input_frame.pack(padx=15, pady=10, fill="both")
 
 input_box = tk.Text(input_frame, width=70, height=8, font=("Consolas", 12),
-                    bg=text_bg, fg=text_fg, insertbackground="white", borderwidth=1)
+bg=text_bg, fg=text_fg, insertbackground="white", borderwidth=1)
 input_box.pack(padx=10, pady=10)
 
-# Solve button
 solve_btn = ttk.Button(root, text="Solve", command=solve)
 solve_btn.pack(pady=10)
 
-# Output frame
 output_frame = ttk.LabelFrame(root, text="Steps")
 output_frame.pack(padx=15, pady=10, fill="both", expand=True)
 
 output_box = tk.Text(output_frame, width=80, height=18, font=("Consolas", 12),
-                     bg=text_bg, fg=text_fg, insertbackground="white", borderwidth=1)
+bg=text_bg, fg=text_fg, insertbackground="white", borderwidth=1)
 output_box.pack(padx=10, pady=10)
 output_box.config(state="disabled")
 
-root.mainloop() 
+root.mainloop()
