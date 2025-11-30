@@ -1,82 +1,162 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from fractions import Fraction
+import copy
+
+# ====================== LOGIC ======================
+
+def format_fraction(x):
+    return str(x) if x.denominator != 1 else str(x.numerator)
+
+def matrix_str(mat):
+    longest = max(len(format_fraction(x)) for row in mat for x in row)
+    return "\n".join("  ".join(format_fraction(x).rjust(longest) for x in row) for row in mat)
 
 def gaussian_elimination(matrix):
-    rows = len(matrix)
-    cols = len(matrix[0])
-
-    output = ""
+    mat = copy.deepcopy(matrix)
+    rows, cols = len(mat), len(mat[0])
+    out = ""
 
     for i in range(rows):
-        output += f"\npivot at row {i+1}, column {i+1}\n"
+        pivot = mat[i][i]
+        out += f"\n--- Pivot at row {i+1}, column {i+1} ---\n"
 
-        if matrix[i][i] == 0:
+        # Swap if pivot is zero
+        if pivot == 0:
             for j in range(i+1, rows):
-                if matrix[j][i] != 0:
-                    output += f"swap row {i+1} with row {j+1}\n"
-                    matrix[i], matrix[j] = matrix[j], matrix[i]
+                if mat[j][i] != 0:
+                    out += f"Swap row {i+1} with row {j+1}\n"
+                    mat[i], mat[j] = mat[j], mat[i]
+                    pivot = mat[i][i]
+                    out += matrix_str(mat) + "\n"
                     break
 
-        pivot = matrix[i][i]
+        if pivot == 0:
+            out += f"Pivot is zero, cannot eliminate column {i+1}\n"
+            continue
 
+        # Divide row if pivot != 1
         if pivot != 1:
-            output += f"divide row {i+1} by {pivot}\n"
+            out += f"Divide row {i+1} by {format_fraction(pivot)}\n"
             for k in range(i, cols):
-                matrix[i][k] /= pivot
-            output += f"row {i+1} after division: {matrix[i]}\n"
+                mat[i][k] /= pivot
+            out += matrix_str(mat) + "\n"
         else:
-            output += f"row {i+1} pivot is already 1\n"
+            out += f"Pivot is already 1, no division needed\n"
+            out += matrix_str(mat) + "\n"
 
+        # Eliminate below pivot
         for j in range(i+1, rows):
-            val = matrix[j][i]
-            if val != 0:
-                output += f"row {j+1} = row {j+1} - ({val}) * row {i+1}\n"
+            factor = mat[j][i]
+            if factor != 0:
+                out += f"Row {j+1} = Row {j+1} - ({format_fraction(factor)}) * Row {i+1}\n"
                 for k in range(i, cols):
-                    matrix[j][k] -= val * matrix[i][k]
-                output += f"row {j+1} after update: {matrix[j]}\n"
+                    mat[j][k] -= factor * mat[i][k]
+                out += matrix_str(mat) + "\n"
 
-    output += "\nrow echelon form matrix:\n"
-    for row in matrix:
-        output += f"{row}\n"
+    # Check solution
+    inconsistent = any(all(x == 0 for x in row[:-1]) and row[-1] != 0 for row in mat)
+    free_vars = any(all(x == 0 for x in row) for row in mat)
 
-    return output
+    out += "\nFinal Row Echelon Form:\n" + matrix_str(mat) + "\n"
+
+    if inconsistent:
+        out += "\n❌ No solution.\n"
+    elif free_vars:
+        out += "\n♾ Infinite solutions.\n"
+    else:
+        out += "\n✔ Unique solution possible\n"
+
+    return out
 
 
+def gauss_jordan(matrix):
+    mat = copy.deepcopy(matrix)
+    rows, cols = len(mat), len(mat[0])
+    out = ""
+
+    for i in range(rows):
+        pivot = mat[i][i]
+        out += f"\n--- Pivot at row {i+1}, column {i+1} ---\n"
+
+        # Swap if pivot is zero
+        if pivot == 0:
+            for j in range(i+1, rows):
+                if mat[j][i] != 0:
+                    out += f"Swap row {i+1} with row {j+1}\n"
+                    mat[i], mat[j] = mat[j], mat[i]
+                    pivot = mat[i][i]
+                    out += matrix_str(mat) + "\n"
+                    break
+
+        if pivot == 0:
+            out += f"Pivot is zero, cannot eliminate column {i+1}\n"
+            continue
+
+        # Divide row if pivot != 1
+        if pivot != 1:
+            out += f"Divide row {i+1} by {format_fraction(pivot)}\n"
+            for k in range(cols):
+                mat[i][k] /= pivot
+            out += matrix_str(mat) + "\n"
+        else:
+            out += f"Pivot is already 1, no division needed\n"
+            out += matrix_str(mat) + "\n"
+
+        # Eliminate all other rows
+        for j in range(rows):
+            if j != i:
+                factor = mat[j][i]
+                if factor != 0:
+                    out += f"Row {j+1} = Row {j+1} - ({format_fraction(factor)}) * Row {i+1}\n"
+                    for k in range(cols):
+                        mat[j][k] -= factor * mat[i][k]
+                    out += matrix_str(mat) + "\n"
+
+    # Check solution
+    inconsistent = any(all(x == 0 for x in row[:-1]) and row[-1] != 0 for row in mat)
+    free_vars = any(all(x == 0 for x in row) for row in mat)
+
+    out += "\nFinal Reduced Row Echelon Form:\n" + matrix_str(mat) + "\n"
+
+    if inconsistent:
+        out += "\n❌ No solution.\n"
+    elif free_vars:
+        out += "\n♾ Infinite solutions.\n"
+    else:
+        out += "\n✔ Unique solution\n"
+
+    return out
+
+# ====================== GUI ======================
 
 def solve():
     try:
         text = input_box.get("1.0", tk.END).strip()
         lines = text.split("\n")
+        matrix = [[Fraction(x) for x in line.split()] for line in lines]
 
-        matrix = []
-        for line in lines:
-            row = list(map(float, line.split()))
-            matrix.append(row)
-
-        result = gaussian_elimination(matrix)
+        method = method_var.get()
+        result = gaussian_elimination(matrix) if method == "Gaussian" else gauss_jordan(matrix)
 
         output_box.config(state="normal")
         output_box.delete("1.0", tk.END)
         output_box.insert(tk.END, result)
         output_box.config(state="disabled")
 
-    except:
-        messagebox.showerror("Error", "Invalid input format!")
+    except Exception as e:
+        messagebox.showerror("Error", str(e))
 
 
 root = tk.Tk()
-root.title("Gaussian Elimination Solver")
-root.geometry("700x600")
+root.title("Gaussian / Gauss-Jordan Solver")
+root.geometry("850x650")
 root.configure(bg="#1c1c1c")
 
 style = ttk.Style()
 style.theme_use("clam")
-
 style.configure("TLabelFrame", background="#1c1c1c", foreground="white")
 style.configure("TButton", background="#333333", foreground="white")
-style.map("TButton",
-          background=[("active", "#555555")])
-
 
 text_bg = "#2b2b2b"
 text_fg = "white"
@@ -84,18 +164,24 @@ text_fg = "white"
 input_frame = ttk.LabelFrame(root, text="Input Matrix")
 input_frame.pack(padx=15, pady=10, fill="both")
 
-input_box = tk.Text(input_frame, width=70, height=8, font=("Consolas", 12),
-bg=text_bg, fg=text_fg, insertbackground="white", borderwidth=1)
+input_box = tk.Text(input_frame, width=80, height=8, font=("Consolas", 12),
+                    bg=text_bg, fg=text_fg, insertbackground="white")
 input_box.pack(padx=10, pady=10)
 
-solve_btn = ttk.Button(root, text="Solve", command=solve)
-solve_btn.pack(pady=10)
+option_frame = ttk.LabelFrame(root, text="Method")
+option_frame.pack(fill="x", padx=15, pady=5)
+
+method_var = tk.StringVar(value="Gaussian")
+ttk.Radiobutton(option_frame, text="Gaussian Elimination", variable=method_var, value="Gaussian").pack(side="left", padx=10)
+ttk.Radiobutton(option_frame, text="Gauss-Jordan", variable=method_var, value="Gauss-Jordan").pack(side="left", padx=10)
+
+ttk.Button(root, text="Solve", command=solve).pack(pady=10)
 
 output_frame = ttk.LabelFrame(root, text="Steps")
 output_frame.pack(padx=15, pady=10, fill="both", expand=True)
 
-output_box = tk.Text(output_frame, width=80, height=18, font=("Consolas", 12),
-bg=text_bg, fg=text_fg, insertbackground="white", borderwidth=1)
+output_box = tk.Text(output_frame, width=100, height=25, font=("Consolas", 12),
+bg=text_bg, fg=text_fg, insertbackground="white")
 output_box.pack(padx=10, pady=10)
 output_box.config(state="disabled")
 
